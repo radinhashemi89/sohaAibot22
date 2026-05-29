@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سها | مینی اپ هوش مصنوعی</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root{
+      --bg:#eef6ff;
+      --bg-2:#f8fbff;
+      --card:rgba(255,255,255,.72);
+      --card-strong:rgba(255,255,255,.9);
+      --text:#0f172a;
+      --muted:#5b6b85;
+      --line:rgba(37,99,235,.12);
+      --primary:#2563eb;
+      --primary-2:#38bdf8;
+      --primary-3:#1d4ed8;
+      --shadow:0 10px 35px rgba(37,99,235,.12);
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:Tahoma, Arial, sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(circle at top right, rgba(56,189,248,.20), transparent 24%),
+        radial-gradient(circle at left bottom, rgba(37,99,235,.14), transparent 22%),
+        linear-gradient(180deg, var(--bg), var(--bg-2));
+      overflow:hidden;
+    }
+
+    .app{ height:100vh; display:flex; flex-direction:column; }
+    .hidden{display:none !important}
+
+    .glass{
+      background:var(--card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border:1px solid rgba(255,255,255,.45);
+      box-shadow:var(--shadow);
+    }
+
+    .topbar{
+      height:72px; display:flex; align-items:center; justify-content:space-between;
+      padding:14px 18px; margin:14px; border-radius:24px;
+    }
+
+    .brand{ display:flex; align-items:center; gap:12px; }
+    .brand-badge{
+      width:42px;height:42px;border-radius:14px;
+      background:linear-gradient(135deg,var(--primary),var(--primary-2));
+      display:grid;place-items:center;color:#fff;font-weight:700;
+      box-shadow:0 8px 22px rgba(37,99,235,.26);
+    }
+    .brand h1{ margin:0; font-size:18px; line-height:1.2; }
+    .brand p{ margin:2px 0 0; color:var(--muted); font-size:12px; }
+
+    .nav-actions{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+
+    /* انیمیشن برخورد و موج برای دکمه‌ها */
+    .btn{
+      position: relative; overflow: hidden;
+      border:none; outline:none; cursor:pointer;
+      border-radius:14px; padding:12px 16px; font-size:14px;
+      transition: transform .2s ease, box-shadow .2s ease;
+    }
+    .btn::after {
+      content: ''; position: absolute; top: 50%; left: 50%;
+      width: 0; height: 0; background: rgba(255, 255, 255, 0.4);
+      border-radius: 50%; transform: translate(-50%, -50%);
+      transition: width 0.5s ease-out, height 0.5s ease-out, opacity 0.5s ease-out;
+    }
+    .btn:hover::after { width: 300px; height: 300px; opacity: 0; }
+    .btn:hover{transform:translateY(-2px); box-shadow:0 12px 24px rgba(37,99,235,.30);}
+    .btn:active{transform:translateY(0)}
+    
+    .btn-primary{ color:#fff; background:linear-gradient(135deg,var(--primary),var(--primary-2)); box-shadow:0 10px 20px rgba(37,99,235,.20); }
+    .btn-soft{ color:var(--primary-3); background:rgba(255,255,255,.85); border:1px solid rgba(37,99,235,.12); }
+
+    .view{ flex:1; min-height:0; padding:0 14px 14px; }
+    .landing{ height:100%; overflow:auto; padding-bottom:20px; }
+
+    .hero{ display:grid; grid-template-columns:1.2fr .8fr; gap:18px; min-height:calc(100vh - 120px); }
+    .hero-card{ border-radius:32px; padding:34px; position:relative; overflow:hidden; }
+    .hero h2{ margin:0 0 12px; font-size:46px; line-height:1.2; }
+    .gradient-text{
+      background:linear-gradient(135deg,var(--primary-3),var(--primary-2));
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    }
+    .hero p.lead{ color:var(--muted); font-size:17px; line-height:2; margin:0 0 22px; }
+    .hero-actions{ display:flex; gap:12px; flex-wrap:wrap; margin-bottom:22px; }
+
+    /* چت */
+    .chat-layout{ height:100%; display:grid; grid-template-columns:280px 1fr; gap:14px; }
+    .sidebar{ border-radius:28px; padding:14px; display:flex; flex-direction:column; min-height:0; }
+    .chat-list{ min-height:0; overflow:auto; display:flex; flex-direction:column; gap:10px; }
+    .chat-item{
+      padding:12px 14px; border-radius:16px; cursor:pointer;
+      background:rgba(255,255,255,.66); border:1px solid rgba(37,99,235,.08); transition:.2s;
+    }
+    .chat-item.active{ background:linear-gradient(135deg, rgba(37,99,235,.12), rgba(56,189,248,.12)); border-color:rgba(37,99,235,.18); }
+    .chat-item strong{ display:block; font-size:13px; margin-bottom:6px; }
+
+    .chat-main{ border-radius:28px; display:flex; flex-direction:column; min-height:0; overflow:hidden; }
+    .messages{ flex:1; overflow:auto; padding:18px; display:flex; flex-direction:column; gap:18px; }
+    .msg-row{ display:flex; flex-direction:column; gap:6px; max-width:900px; }
+    .msg-row.user{align-self:flex-end; align-items:flex-end}
+    .msg-row.bot{align-self:flex-start; align-items:flex-start}
+    
+    .msg{ border-radius:20px; padding:14px 16px; line-height:2; font-size:14px; white-space:pre-wrap; }
+    .msg.user{ color:#fff; background:linear-gradient(135deg,var(--primary),var(--primary-2)); border-bottom-left-radius:8px; }
+    .msg.bot{ color:var(--text); background:rgba(255,255,255,.92); border:1px solid rgba(37,99,235,.09); border-bottom-right-radius:8px; }
+    
+    .msg-ad{
+      margin-top:2px; max-width:100%; font-size:11px; color:#59708c;
+      background:rgba(37,99,235,.045); border:1px dashed rgba(37,99,235,.14);
+      padding:7px 10px; border-radius:12px;
+    }
+
+    .composer{ padding:14px; border-top:1px solid var(--line); background:rgba(255,255,255,.45); display:flex; gap:10px; }
+    .composer textarea{
+      flex:1; resize:none; min-height:56px; max-height:180px; border:none; outline:none;
+      border-radius:18px; background:rgba(255,255,255,.94); padding:14px 16px; font-family:inherit;
+    }
+
+    /* ادمین */
+    .admin-wrap{ height:100%; overflow:auto; }
+    .admin-grid{ display:grid; grid-template-columns:1fr; gap:14px; padding-bottom: 20px;}
+    .panel{ border-radius:24px; padding:18px; }
+    .field{ display:flex; flex-direction:column; gap:8px; margin-bottom: 15px;}
+    .field input, .field textarea{ width:100%; border:none; border-radius:14px; background:rgba(255,255,255,.92); padding:12px; font-family:inherit;}
+    
+    @media (max-width: 768px){
+      .chat-layout{grid-template-columns:1fr}
+      .sidebar{display:none}
+      .hero{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar glass">
+      <div class="brand">
+        <div class="brand-badge">س</div>
+        <div>
+          <h1>سها AI</h1>
+          <p id="userStatusText">در حال بررسی حساب کاربری...</p>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <button class="btn btn-soft" onclick="showView('landing')">خانه</button>
+        <button class="btn btn-soft" onclick="showView('chat')">چت</button>
+        <button class="btn btn-primary hidden" id="navAdminBtn" onclick="showView('admin')">پنل مدیریت</button>
+      </div>
+    </header>
+
+    <main class="view">
+      <section id="landingView" class="landing">
+        <div class="hero">
+          <div class="hero-card glass">
+            <h2>دستیار هوشمند <span class="gradient-text">سها</span></h2>
+            <p class="lead">رابط کاربری مدرن متصل به ربات بله شما. سریع، سبک و قدرتمند.</p>
+            <div class="hero-actions">
+              <button class="btn btn-primary" onclick="showView('chat')">شروع گفتگو</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="chatView" class="chat-layout hidden">
+        <aside class="sidebar glass">
+          <button class="btn btn-primary" style="margin-bottom:10px" onclick="createNewChat()">＋ چت جدید</button>
+          <div class="chat-list" id="chatList"></div>
+        </aside>
+        <section class="chat-main glass">
+          <div class="messages" id="messages"></div>
+          <div id="typingIndicator" style="padding: 0 20px; color: var(--muted); font-size: 12px; display: none;">سها در حال تایپ است...</div>
+          <div class="composer">
+            <textarea id="chatInput" placeholder="پیام خودت را بنویس..."></textarea>
+            <button class="btn btn-primary" onclick="sendMessage()">ارسال</button>
+          </div>
+        </section>
+      </section>
+
+      <section id="adminView" class="admin-wrap hidden">
+        <div class="admin-grid">
+          <div class="panel glass">
+            <h3>تنظیمات مدیریت تبلیغات و مدل‌ها</h3>
+            <div class="field">
+              <label>عنوان تبلیغ (نمایش زیر پیام ربات)</label>
+              <input id="adTitleInput" placeholder="مثلاً: اسپانسر ما" />
+            </div>
+            <div class="field">
+              <label>متن تبلیغ</label>
+              <textarea id="adBodyInput" placeholder="متن تبلیغ..."></textarea>
+            </div>
+            <div class="field">
+              <label>مدل متنی هوش مصنوعی</label>
+              <input id="aiModelInput" value="gemini-2.5-flash-lite" />
+            </div>
+            <button class="btn btn-primary" onclick="saveAdminSettings()">ذخیره تنظیمات</button>
+            <span id="adminSaveMsg" style="color: green; margin-right: 10px; display: none;">ذخیره شد!</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // تنظیمات حساس - کلیدها
+    const OPENAI_API_KEY = "sk-wyL1vkmWk1A0MBwsodR1E1oKRpLu8YvBR7JQRhv5NN4nOfs6"; // ⚠️ اینجا کلید GapGPT خودت رو بذار
+    const OPENAI_BASE_URL = "https://api.gapgpt.app/v1";
+    const ADMIN_ID = 604834400; 
+    
+    // متغیرهای وضعیت
+    let chats = JSON.parse(localStorage.getItem('soha_chats')) || [];
+    let activeChatId = chats.length > 0 ? chats[0].id : null;
+    let currentUser = { id: 'web_user', first_name: 'کاربر سایت' };
+    let isAdmin = false;
+
+    // بارگذاری تنظیمات ادمین از لوکال
+    let adminSettings = JSON.parse(localStorage.getItem('soha_admin')) || {
+        adTitle: 'تبلیغات', adBody: 'با خرید اشتراک ویژه، محدودیت‌ها را بردارید!', model: 'gemini-2.5-flash-lite'
+    };
+
+    // راه‌اندازی بله وب‌اپ
+    const tg = window.Telegram?.WebApp;
+    if(tg) {
+        tg.expand();
+        if(tg.initDataUnsafe?.user) {
+            currentUser = tg.initDataUnsafe.user;
+        }
+    }
+    
+    // بررسی دسترسی ادمین
+    if(currentUser.id == ADMIN_ID || currentUser.id === ADMIN_ID) {
+        isAdmin = true;
+        document.getElementById('navAdminBtn').classList.remove('hidden');
+        document.getElementById('userStatusText').innerText = 'خوش آمدید، مدیر سیستم!';
+    } else {
+        document.getElementById('userStatusText').innerText = `سلام ${currentUser.first_name}، خوش اومدی!`;
+    }
+
+    // مقداردهی اولیه پنل ادمین
+    document.getElementById('adTitleInput').value = adminSettings.adTitle;
+    document.getElementById('adBodyInput').value = adminSettings.adBody;
+    document.getElementById('aiModelInput').value = adminSettings.model;
+
+    function saveAdminSettings() {
+        adminSettings.adTitle = document.getElementById('adTitleInput').value;
+        adminSettings.adBody = document.getElementById('adBodyInput').value;
+        adminSettings.model = document.getElementById('aiModelInput').value;
+        localStorage.setItem('soha_admin', JSON.stringify(adminSettings));
+        
+        const msg = document.getElementById('adminSaveMsg');
+        msg.style.display = 'inline';
+        setTimeout(() => msg.style.display = 'none', 2000);
+    }
+
+    function showView(viewId) {
+        document.getElementById('landingView').classList.add('hidden');
+        document.getElementById('chatView').classList.add('hidden');
+        document.getElementById('adminView').classList.add('hidden');
+        document.getElementById(viewId + 'View').classList.remove('hidden');
+        if(viewId === 'chat') renderMessages();
+    }
+
+    function createNewChat() {
+        const newId = Date.now().toString();
+        chats.unshift({ id: newId, title: 'گفتگوی جدید', messages: [] });
+        activeChatId = newId;
+        saveChats();
+        renderChatList();
+        renderMessages();
+    }
+
+    function saveChats() {
+        localStorage.setItem('soha_chats', JSON.stringify(chats));
+    }
+
+    function getActiveChat() {
+        if(!activeChatId && chats.length === 0) createNewChat();
+        return chats.find(c => c.id === activeChatId);
+    }
+
+    function renderChatList() {
+        const listEl = document.getElementById('chatList');
+        listEl.innerHTML = chats.map(c => `
+            <div class="chat-item ${c.id === activeChatId ? 'active' : ''}" onclick="activeChatId='${c.id}'; renderChatList(); renderMessages();">
+                <strong>${c.title}</strong>
+            </div>
+        `).join('');
+    }
+
+    function renderMessages() {
+        const chat = getActiveChat();
+        const msgBox = document.getElementById('messages');
+        if(!chat || chat.messages.length === 0) {
+            msgBox.innerHTML = '<div style="text-align:center; color:gray; margin-top:20px;">از من چیزی بپرس...</div>';
+            return;
+        }
+
+        msgBox.innerHTML = chat.messages.map(m => {
+            const adHtml = (m.role === 'bot' && adminSettings.adBody) 
+                ? `<div class="msg-ad">📌 ${adminSettings.adTitle}<br>${adminSettings.adBody}</div>` 
+                : '';
+            return `
+            <div class="msg-row ${m.role}">
+                <div class="msg ${m.role}">${m.text}</div>
+                ${adHtml}
+            </div>`;
+        }).join('');
+        msgBox.scrollTop = msgBox.scrollHeight;
+    }
+
+    async function sendMessage() {
+        const inputEl = document.getElementById('chatInput');
+        const text = inputEl.value.trim();
+        if(!text) return;
+        
+        const chat = getActiveChat();
+        if(chat.messages.length === 0) chat.title = text.substring(0, 20) + '...';
+        
+        // افزودن پیام کاربر به UI
+        chat.messages.push({ role: 'user', text: text });
+        inputEl.value = '';
+        saveChats();
+        renderChatList();
+        renderMessages();
+
+        // فراخوانی مستقیم API به همراه ارسال به سرور Node.js
+        document.getElementById('typingIndicator').style.display = 'block';
+
+        try {
+            // ۱. دریافت پاسخ از هوش مصنوعی (مستقیم از کلاینت)
+            const response = await fetch(OPENAI_BASE_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${OPENAI_API_KEY}`
+                },
+                body: JSON.stringify({
+                    model: adminSettings.model,
+                    messages: [{ role: "user", content: text }],
+                    temperature: 0.7
+                })
+            });
+
+            const data = await response.json();
+            const botReply = data.choices?.[0]?.message?.content || "متأسفم، نتونستم پاسخی آماده کنم.";
+
+            chat.messages.push({ role: 'bot', text: botReply });
+            saveChats();
+            renderMessages();
+
+            // ۲. سینک کردن (ارسال پیام و جواب به چت ربات بله از طریق سرور شما)
+            // مسیر webhook در سرور Node.js شما
+            fetch('/api/mini-app-sync', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    userId: currentUser.id,
+                    userText: text,
+                    botReply: botReply,
+                    adText: `📌 ${adminSettings.adTitle}\n${adminSettings.adBody}`
+                })
+            }).catch(e => console.log('خطا در سینک با سرور بله', e));
+
+        } catch (error) {
+            chat.messages.push({ role: 'bot', text: "خطا در برقراری ارتباط با هوش مصنوعی!" });
+            saveChats();
+            renderMessages();
+        } finally {
+            document.getElementById('typingIndicator').style.display = 'none';
+        }
+    }
+
+    // مقداردهی اولیه
+    if(chats.length === 0) createNewChat();
+    renderChatList();
+</script>
+</body>
+</html>
